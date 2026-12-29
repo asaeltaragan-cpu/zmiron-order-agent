@@ -1,0 +1,7 @@
+.env
+*.db
+*.db-*
+outbox/
+__pycache__/
+.venv/
+.pytest_cache/

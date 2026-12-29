@@ -1,0 +1,594 @@
+# נבנה על ידי scripts/build_data.py. לא עורכים ידנית.
+- id: E-01
+  message_id: wamid.demo001
+  tag: כרגיל+שינוי
+  input: ערב טוב, כרגיל, רק בלי החומוס, ותוסיף שני ארגזי טחינה
+  expect:
+    intent: order
+    uses_usual: true
+    exclude:
+    - '10001'
+    lines:
+    - sku: '70001'
+      qty: 2
+      action: add
+- id: E-02
+  message_id: wamid.demo002
+  tag: רגיל
+  input: היי למחר 5 חומוס 7 פיתות ו2 פחי שמן
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '10001'
+      qty: 5
+    - sku: '50001'
+      qty: 7
+    - sku: '70002'
+      qty: 2
+- id: E-03
+  message_id: wamid.demo003
+  tag: כינויים
+  input: אהלן אפשר 6 קרטון חלב, 8 פולים, ו 3 קרטון כוסות חמות. תודה!
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '20012'
+      qty: 6
+    - sku: '80010'
+      qty: 8
+    - sku: '90001'
+      qty: 3
+- id: E-04
+  message_id: wamid.demo004
+  tag: הקלטה
+  input: היי זה מקפה רימון, תביאו לי מחר כרגיל, ואה, תוסיפו שני קרטונים של שיבולת
+    שועל
+  expect:
+    intent: order
+    uses_usual: true
+    exclude: []
+    lines:
+    - sku: '20014'
+      qty: 2
+      action: add
+- id: E-05
+  message_id: wamid.demo005
+  tag: שגיאת כתיב
+  input: '15 מוצרלה
+
+    4 קמח 00
+
+    6 רוטב פיצה
+
+    1 זתים'
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '20004'
+      qty: 15
+    - sku: '60011'
+      qty: 4
+    - sku: '70015'
+      qty: 6
+    - sku: '70019'
+      qty: 1
+- id: E-06
+  message_id: wamid.demo006
+  tag: כרגיל
+  input: כמו פעם קודמת
+  expect:
+    intent: order
+    uses_usual: true
+    exclude: []
+    lines: []
+- id: E-07
+  message_id: wamid.demo007
+  tag: סלנג
+  input: אחי דחוף למחר בבוקר 4 פרגיות 3 כנפיים 6 ציפס דק ו 5 פיתה
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40017'
+      qty: 4
+    - sku: '40018'
+      qty: 3
+    - sku: '40001'
+      qty: 6
+    - sku: '50001'
+      qty: 5
+- id: E-08
+  message_id: wamid.demo008
+  tag: הקלטה, תיקון עצמי
+  input: שלום, תרשמי לי בבקשה חמש קרטון ציפס, שתיים חצילים ו... ארבע קולה. לא, חמש
+    קולה
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40001'
+      qty: 5
+    - sku: '10005'
+      qty: 2
+    - sku: '80004'
+      qty: 5
+- id: E-09
+  message_id: wamid.demo009
+  tag: רשמי
+  input: 'שלום רב, להזמנה השבועית: אורז פרסי 6 שק, חזה עוף 5 קרטון, פתיתים 6, אפונה
+    8, אבקת מרק 2, רסק 6. לאשר קבלה בבקשה'
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60001'
+      qty: 6
+    - sku: '40016'
+      qty: 5
+    - sku: '60007'
+      qty: 6
+    - sku: '40005'
+      qty: 8
+    - sku: '60019'
+      qty: 2
+    - sku: '70006'
+      qty: 6
+- id: E-10
+  message_id: wamid.demo010
+  tag: המרת משקל
+  input: 60 ק"ג אורז פרסי ו-20 קילו חזה עוף
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60001'
+      qty: 6
+    - sku: '40016'
+      qty: 2
+- id: E-11
+  message_id: wamid.demo011
+  tag: כמות משותפת
+  input: המבורגר 6 לחמניות 8 ציפס 8 וקטשופ מיונז 2 כל אחד
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40013'
+      qty: 6
+    - sku: '50004'
+      qty: 8
+    - sku: '40001'
+      qty: 8
+    - sku: '70008'
+      qty: 2
+    - sku: '70009'
+      qty: 2
+- id: E-12
+  message_id: wamid.demo012
+  tag: כרגיל+כמות
+  input: כרגיל אבל 10 המבורגר במקום הרגיל
+  expect:
+    intent: order
+    uses_usual: true
+    exclude: []
+    lines:
+    - sku: '40013'
+      qty: 10
+      action: set
+- id: E-13
+  message_id: wamid.demo013
+  tag: רגיל
+  input: בוקר טוב קמח 12 שקים, חמאה 3, ביצים 8 תבניות, סוכר 4
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60010'
+      qty: 12
+    - sku: '20015'
+      qty: 3
+    - sku: '30001'
+      qty: 8
+    - sku: '60013'
+      qty: 4
+- id: E-14
+  message_id: wamid.demo014
+  tag: חסרה כמות
+  input: צריך קמח
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60010'
+      qty: null
+    must_check:
+    - '60010'
+- id: E-15
+  message_id: wamid.demo015
+  tag: קיצורים
+  input: 2 בולגרית, 4 חלב, 3 שיבולת, ביצים 3
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '20001'
+      qty: 2
+    - sku: '20012'
+      qty: 4
+    - sku: '20014'
+      qty: 3
+    - sku: '30001'
+      qty: 3
+- id: E-16
+  message_id: wamid.demo016
+  tag: כרגיל+תוספת
+  input: הרגיל שלנו בבקשה + לחם 2
+  expect:
+    intent: order
+    uses_usual: true
+    exclude: []
+    lines:
+    - sku: '50008'
+      qty: 2
+      action: add
+- id: E-17
+  message_id: wamid.demo017
+  tag: ערבית
+  input: 4 فلافل, 8 خبز ו 2 כרוב סגול
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40023'
+      qty: 4
+    - sku: '50001'
+      qty: 8
+    - sku: '10008'
+      qty: 2
+- id: E-18
+  message_id: wamid.demo018
+  tag: עמום, מוכרע בהיסטוריה
+  input: תביא שמן 3
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '70005'
+      qty: 3
+- id: E-19
+  message_id: wamid.demo019
+  tag: כינויים
+  input: 5 אורז סושי 3 סלמון 3 סויה 2 פילדלפיה
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60003'
+      qty: 5
+    - sku: '40020'
+      qty: 3
+    - sku: '70013'
+      qty: 3
+    - sku: '20007'
+      qty: 2
+- id: E-20
+  message_id: wamid.demo020
+  tag: כמות חריגה
+  input: עוד 50 סלמון
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40020'
+      qty: 50
+    must_check:
+    - '40020'
+- id: E-21
+  message_id: wamid.demo021
+  tag: ערבית+עברית
+  input: مرحبا بدي 3 חומוס גדול و 2 لبنة و 5 خبز
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '10002'
+      qty: 3
+    - sku: '20018'
+      qty: 2
+    - sku: '50001'
+      qty: 5
+- id: E-22
+  message_id: wamid.demo022
+  tag: הקלטה
+  input: אהלן חביבי, שלוש פחים שמן זית, קילו זעתר, ושני שק אורז
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '70004'
+      qty: 3
+    - sku: '60027'
+      qty: 1
+    - sku: '60001'
+      qty: 2
+- id: E-23
+  message_id: wamid.demo023
+  tag: קיצורים
+  input: לחם 4 צהובה 6 מים 6 בורקס 3 קוטג 2
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '50008'
+      qty: 4
+    - sku: '20003'
+      qty: 6
+    - sku: '80001'
+      qty: 6
+    - sku: '40024'
+      qty: 3
+    - sku: '20008'
+      qty: 2
+- id: E-24
+  message_id: wamid.demo024
+  tag: לא הזמנה
+  input: מתי מגיע המשלוח של היום?
+  expect:
+    intent: question
+    uses_usual: false
+    exclude: []
+    lines: []
+- id: E-25
+  message_id: wamid.demo025
+  tag: חסרה כמות בשורה אחת
+  input: 2 קלמרי, 3 שרימפס, לימון 2 ושמן זית
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40021'
+      qty: 2
+    - sku: '40022'
+      qty: 3
+    - sku: '70017'
+      qty: 2
+    - sku: '70004'
+      qty: null
+    must_check:
+    - '70004'
+- id: E-26
+  message_id: wamid.demo026
+  tag: מוצר עמום
+  input: צ'יפס 3 קרטון
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40002'
+      qty: 3
+    or_check: צ'יפס
+- id: E-27
+  message_id: wamid.demo027
+  tag: קיצור לפי הקשר
+  input: 4 וניל 4 שוקולד 12 שמנת מתוקה
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40030'
+      qty: 4
+    - sku: '40031'
+      qty: 4
+    - sku: '20009'
+      qty: 12
+- id: E-28
+  message_id: wamid.demo028
+  tag: ביטול
+  input: תבטלו את ההזמנה של מחר בבקשה
+  expect:
+    intent: cancel
+    uses_usual: false
+    exclude: []
+    lines: []
+- id: E-29
+  message_id: wamid.demo029
+  tag: כרגיל+הסרה
+  input: שלום, כרגיל בלי אפונה ובלי חלב. תודה, המטבח
+  expect:
+    intent: order
+    uses_usual: true
+    exclude:
+    - '40005'
+    - '20013'
+    lines: []
+- id: E-30
+  message_id: wamid.demo030
+  tag: שם דומה
+  input: 4 אורז, 4 חזה, 3 לבנה 5%, 6 תבניות ביצים M
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60001'
+      qty: 4
+    - sku: '40016'
+      qty: 4
+    - sku: '20006'
+      qty: 3
+    - sku: '30002'
+      qty: 6
+- id: E-31
+  message_id: wamid.demo031
+  tag: רוסית
+  input: привет, 6 пенне и 2 пармезан, спасибо
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60004'
+      qty: 6
+    - sku: '20005'
+      qty: 2
+- id: E-32
+  message_id: wamid.demo032
+  tag: תריסר
+  input: ספגטי 6, פנה 6, מרוסקות 4, שמנת לבישול תריסר
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60005'
+      qty: 6
+    - sku: '60004'
+      qty: 6
+    - sku: '70007'
+      qty: 4
+    - sku: '20010'
+      qty: 12
+- id: E-33
+  message_id: wamid.demo033
+  tag: קיצורים
+  input: 5 ביצים 3 פסטרמה 3 בריוש 4 ציפס וזירו 3
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '30001'
+      qty: 5
+    - sku: '30005'
+      qty: 3
+    - sku: '50005'
+      qty: 3
+    - sku: '40001'
+      qty: 4
+    - sku: '80005'
+      qty: 3
+- id: E-34
+  message_id: wamid.demo034
+  tag: שינוי הזמנה קיימת
+  input: תוסיפו להזמנה מאתמול עוד 2 חרדל
+  expect:
+    intent: change
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '70010'
+      qty: 2
+- id: E-35
+  message_id: wamid.demo035
+  tag: עמום, מוכרע ביחידה
+  input: אורז 5, שניצל 6, קוסקוס 5, תירס 3 קרטון, לחם אחיד 6
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60001'
+      qty: 5
+    - sku: '40010'
+      qty: 6
+    - sku: '60008'
+      qty: 5
+    - sku: '70022'
+      qty: 3
+    - sku: '50008'
+      qty: 6
+- id: E-36
+  message_id: wamid.demo036
+  tag: מוצר שלא בקטלוג
+  input: יש לכם קינואה? אם כן 2 שק. ושניצל 6
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40010'
+      qty: 6
+    unknown_lines: 1
+- id: E-37
+  message_id: wamid.demo037
+  tag: כרגיל
+  input: כרגילללל
+  expect:
+    intent: order
+    uses_usual: true
+    exclude: []
+    lines: []
+- id: E-38
+  message_id: wamid.demo038
+  tag: הזמנה + שאלה
+  input: 5 פרגיות 6 לאפה 2 טורקי 2 חמוצים ואיפה החשבונית של שבוע שעבר??
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '40017'
+      qty: 5
+    - sku: '50003'
+      qty: 6
+    - sku: '10006'
+      qty: 2
+    - sku: '70018'
+      qty: 2
+    has_question: true
+- id: E-39
+  message_id: wamid.demo039
+  tag: רגיל
+  input: 'לאירוע ביום רביעי: בסמטי 8, חזה עוף 8, חומוס גדול 5, מפיות 2, קופסאות 4'
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '60002'
+      qty: 8
+    - sku: '40016'
+      qty: 8
+    - sku: '10002'
+      qty: 5
+    - sku: '90003'
+      qty: 2
+    - sku: '90004'
+      qty: 4
+- id: E-40
+  message_id: wamid.demo040
+  tag: מספר לא מוכר
+  input: היי, אנחנו מסעדה חדשה, אפשר 3 חומוס גלילי ו-2 טחינה גולמית?
+  expect:
+    intent: order
+    uses_usual: false
+    exclude: []
+    lines:
+    - sku: '10001'
+      qty: 3
+    - sku: '70001'
+      qty: 2

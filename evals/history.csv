@@ -1,0 +1,2 @@
+date,extractor,model,cases,passed,pass_rate,line_accuracy,silent_errors,flag_rate,tokens_per_run,cost_per_message_usd
+2026-12-29,offline,-,40,29,72.5,90.9,3,13.4,0,0.0

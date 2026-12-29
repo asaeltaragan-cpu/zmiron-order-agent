@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הזמנות מ-WhatsApp - זמירון</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<form id="login" class="login" hidden>
+  <h1>הזמנות מ-WhatsApp</h1>
+  <label for="login-name">השם שלך</label>
+  <input id="login-name" autocomplete="username" required minlength="2" maxlength="40">
+  <label for="login-password">סיסמה</label>
+  <input id="login-password" type="password" autocomplete="current-password" required>
+  <button class="primary">כניסה</button>
+  <p id="login-error" class="error" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <h1>הזמנות מ-WhatsApp</h1>
+    <nav role="tablist" aria-label="סינון הזמנות">
+      <button role="tab" data-tab="open"></button>
+      <button role="tab" data-tab="approved"></button>
+      <button role="tab" data-tab="closed"></button>
+    </nav>
+    <span class="spacer"></span>
+    <button id="demo" class="quiet" hidden>להזרים הודעות דוגמה</button>
+    <span id="who"></span>
+    <button id="logout" class="quiet">יציאה</button>
+  </header>
+  <p id="engine" class="engine" hidden></p>
+  <main>
+    <section id="queue" aria-label="רשימת הזמנות"></section>
+    <article id="detail">
+      <div id="content"></div>
+      <footer id="actions" hidden>
+        <p id="blockers" role="status"></p>
+        <div>
+          <button id="close" class="quiet"></button>
+          <button id="approve" class="primary">לאשר ולשלוח ל-Priority</button>
+        </div>
+      </footer>
+    </article>
+  </main>
+</div>
+<div id="toast" role="alert" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+fastapi==0.170.1
+uvicorn==0.55.0
+anthropic==2.25.0
+pydantic==2.13.5
+PyYAML==6.0.3
+tzdata
+pytest==9.1.1
