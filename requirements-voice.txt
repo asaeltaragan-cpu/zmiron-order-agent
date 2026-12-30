@@ -1,3 +1,4 @@
 # רק ל-TRANSCRIBER=whisper. בהפעלה הראשונה יורד מודל של כ-1.6GB.
 -r requirements.txt
 faster-whisper==1.2.1
+av==17.1.0  # faster-whisper 1.2.1 נופל עם av 19: open() כבר לא מקבל metadata_errors
