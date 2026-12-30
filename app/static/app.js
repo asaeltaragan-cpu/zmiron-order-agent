@@ -226,7 +226,10 @@ async function start() {
     const info = await api("GET", "/api/start");
     Object.assign(state, { catalog: info.catalog, customers: info.customers });
     $("who").textContent = info.name;
-    $("demo").hidden = $("voice").hidden = !info.demo;
+    $("demo").hidden = !info.demo;
+    $("demo").disabled = false;
+    $("voice").hidden = !info.upload;
+    $("reset").hidden = !info.reset;
     $("voice-note").textContent = info.transcriber === "whisper"
       ? "ההקלטה מתומללת על המחשב הזה ולא נשלחת לשום ספק."
       : "במצב ההדגמה מתומללות רק הקלטות הדוגמה. הקלטה חדשה תעבור להקלדה ידנית. לתמלול אמיתי: TRANSCRIBER=whisper, לפי ה-README.";
@@ -282,6 +285,15 @@ $("demo").onclick = async () => {
     setTimeout(async () => { await load(); render(); }, 700);
   } catch (error) { toast(error.message); }
 };
+$("reset").onclick = async () => {
+  try {
+    await chain;
+    await api("POST", "/api/demo/reset");
+    Object.assign(state, { id: null, picking: null, tab: "open", processing: 1 });
+    $("demo").disabled = false;
+    setTimeout(async () => { await load(); next(); }, 700);
+  } catch (error) { toast(error.message); }
+};
 for (const tab of document.querySelectorAll("nav button")) tab.onclick = () => { state.tab = tab.dataset.tab; next(); };
 $("approve").onclick = async () => {
   const id = state.id;
@@ -294,5 +306,11 @@ $("close").onclick = async () => {
   const fresh = await save("POST", `/api/drafts/${id}/close`, () => ({ version: state.drafts.find((d) => d.id === id).version }));
   if (fresh) next();
 };
+api("GET", "/mode").then(({ demo }) => {
+  if (!demo) return;
+  $("login-secret").hidden = true;
+  $("login-password").required = false;
+  $("login-demo").hidden = false;
+}).catch(() => {});
 start();
 poll();

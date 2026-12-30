@@ -117,7 +117,7 @@ def main() -> int:
     settings = Settings()
     conn = db.connect(settings.db_path)
     db.init(conn)
-    today = report_day(conn, dt.date.today(), settings.app_env == "local")
+    today = report_day(conn, dt.date.today(), settings.sample_data)
     args.out.mkdir(parents=True, exist_ok=True)
     for i, r in enumerate(report(conn, today), 1):
         path = args.out / f"agent-{i}.txt"

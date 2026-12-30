@@ -22,7 +22,7 @@ def _env(name: str, default: str = ""):
 
 @dataclass(frozen=True)
 class Settings:
-    app_env: str = _env("APP_ENV", "local")
+    app_env: str = _env("APP_ENV", "local")  # local | demo (ציבורי, בלי סיסמה) | production
     app_password: str = _env("APP_PASSWORD")
     app_secret: str = _env("APP_SECRET")
     whatsapp_app_secret: str = _env("WHATSAPP_APP_SECRET")
@@ -37,10 +37,17 @@ class Settings:
     media: str = _env("MEDIA_DIR", str(ROOT / "media"))
     outbox: str = _env("PRIORITY_OUTBOX", str(ROOT / "outbox"))
 
+    @property
+    def sample_data(self) -> bool:
+        return self.app_env in ("local", "demo")
+
     def problems(self) -> list[str]:
-        missing = [n for n, v in (("APP_PASSWORD", self.app_password), ("APP_SECRET", self.app_secret),
+        demo = self.app_env == "demo"
+        missing = [n for n, v in (("APP_PASSWORD", self.app_password or demo), ("APP_SECRET", self.app_secret),
                                   ("WHATSAPP_APP_SECRET", self.whatsapp_app_secret)) if not v]
         out = [f"{n} missing" for n in missing]
         if self.extractor == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
             out.append("ANTHROPIC_API_KEY missing")
+        if demo and self.extractor != "recorded":
+            out.append("demo is open to everyone, so it runs only on recorded answers")
         return out

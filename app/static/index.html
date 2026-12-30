@@ -11,8 +11,11 @@
   <h1>הזמנות מ-WhatsApp</h1>
   <label for="login-name">השם שלך</label>
   <input id="login-name" autocomplete="username" required minlength="2" maxlength="40">
-  <label for="login-password">סיסמה</label>
-  <input id="login-password" type="password" autocomplete="current-password" required>
+  <div id="login-secret">
+    <label for="login-password">סיסמה</label>
+    <input id="login-password" type="password" autocomplete="current-password" required>
+  </div>
+  <p id="login-demo" hidden>הדגמה פתוחה של חברה בדיונית, בלי סיסמה. מי שנמצא כאן באותו זמן רואה את אותן הזמנות, ואת השם שכתבת.</p>
   <button class="primary">כניסה</button>
   <p id="login-error" class="error" role="alert"></p>
 </form>
@@ -27,6 +30,7 @@
     </nav>
     <span class="spacer"></span>
     <button id="demo" class="quiet" hidden>להזרים הודעות דוגמה</button>
+    <button id="reset" class="quiet" hidden>להתחיל מחדש</button>
     <button id="voice" class="quiet" hidden>להעלות הקלטה</button>
     <a href="/churn">לקוחות בסיכון</a>
     <span id="who"></span>
