@@ -65,11 +65,17 @@ CUSTOMERS = [
 ]
 FADING = {8: 0.55, 13: 0.5}  # לקוחות שמקטינים הזמנות בחודש האחרון (לבקשה 3)
 
+STOPPED = {12: ("סלט טונה", 24)}  # לקוח שהמשיך להזמין כרגיל, אבל הפסיק מוצר קבוע אחד לפני 24 יום (לבקשה 3)
+AGENTS = {"סוכן 1 - חיפה והקריות": ["חיפה", "קריית טבעון", "קריית אתא", "קריית מוצקין", "חדרה", "זכרון יעקב"],
+          "סוכן 2 - גליל מערבי": ["עכו", "נהריה", "כרמיאל", "צפת", "קריית שמונה"],
+          "סוכן 3 - עמקים וכנרת": ["יקנעם", "טבריה", "נצרת", "עפולה"]}
+AGENT_OF = {city: agent for agent, cities in AGENTS.items() for city in cities}
+
 customers, orders = [], []
 order_no = 40000
 for i, (name, city, days, basket, extra) in enumerate(CUSTOMERS, 1):
     cid = f"C{i:03d}"
-    customers.append(dict(customer_id=cid, name=name, city=city, phone=f"9725500001{i:02d}"))
+    customers.append(dict(customer_id=cid, name=name, city=city, phone=f"9725500001{i:02d}", agent=AGENT_OF[city]))
     weekdays = {(int(d) - 1) % 7 for d in days.split(",")}  # 0 = ראשון בקלט, Python: שני = 0
     d = TODAY - dt.timedelta(days=91)
     while d < TODAY:
@@ -86,6 +92,8 @@ for i, (name, city, days, basket, extra) in enumerate(CUSTOMERS, 1):
                     orders.append(dict(order_id=f"SO{order_no}", customer_id=cid, date=d.isoformat(),
                                        sku=sku(p), qty=rng.choice([1, 1, 2])))
         d += dt.timedelta(days=1)
+gone = {(f"C{i:03d}", sku(p)): (TODAY - dt.timedelta(days=ago)).isoformat() for i, (p, ago) in STOPPED.items()}
+orders = [o for o in orders if o["date"] < gone.get((o["customer_id"], o["sku"]), "9999")]
 
 
 def dump_csv(name, rows):

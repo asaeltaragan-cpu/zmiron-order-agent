@@ -9,7 +9,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS products(sku TEXT PRIMARY KEY, name TEXT NOT NULL, unit TEXT NOT NULL,
   price REAL NOT NULL, category TEXT NOT NULL, aliases TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS customers(customer_id TEXT PRIMARY KEY, name TEXT NOT NULL, city TEXT NOT NULL,
-  phone TEXT NOT NULL UNIQUE);
+  phone TEXT NOT NULL UNIQUE, agent TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS orders(order_id TEXT NOT NULL, customer_id TEXT NOT NULL REFERENCES customers,
   date TEXT NOT NULL, sku TEXT NOT NULL REFERENCES products, qty INTEGER NOT NULL, PRIMARY KEY(order_id, sku));
 CREATE INDEX IF NOT EXISTS orders_by_customer ON orders(customer_id, date);
@@ -38,8 +38,8 @@ def connect(path: str) -> sqlite3.Connection:
 
 def init(conn: sqlite3.Connection, data: Path = ROOT / "data") -> None:
     conn.executescript(SCHEMA)
-    if "media" not in {r["name"] for r in conn.execute("PRAGMA table_info(messages)")}:  # DB מגרסה קודמת
-        conn.execute("ALTER TABLE messages ADD COLUMN media TEXT")
+    if "agent" not in {r["name"] for r in conn.execute("PRAGMA table_info(customers)")}:
+        raise RuntimeError("קובץ ה-DB מגרסה קודמת של ההדגמה. למחוק את local.db ולהפעיל שוב.")
     if conn.execute("SELECT 1 FROM products LIMIT 1").fetchone():
         return
     conn.execute("BEGIN")
