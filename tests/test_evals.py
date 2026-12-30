@@ -4,6 +4,7 @@ import pytest
 import yaml
 
 from evals import run
+from evals.voice import word_errors
 
 
 def result(passed, silent=0):
@@ -36,3 +37,8 @@ def test_holdout_shares_no_message_with_the_main_set():
     cases = yaml.safe_load((run.HERE / "cases.yaml").read_text(encoding="utf-8"))
     holdout = yaml.safe_load((run.HERE / "holdout.yaml").read_text(encoding="utf-8")) or []
     assert not {c["input"] for c in cases} & {h["input"] for h in holdout}
+
+
+@pytest.mark.parametrize("heard,errors", [("ארבע חלב", 0), ("ארבע, חלב!", 0), ("4 חלב", 1), ("ארבע קרטון חלב", 1), ("חלב", 1), ("", 2)])
+def test_word_errors(heard, errors):
+    assert word_errors("ארבע חלב", heard) == (errors, 2)

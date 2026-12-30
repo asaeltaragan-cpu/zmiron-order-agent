@@ -9,6 +9,7 @@ from . import db
 from .config import Settings
 from .rules import build_lines
 from .schema import AdapterError, RateLimited, Usage
+from .transcribe import media_path
 
 log = logging.getLogger("zmiron")
 ATTEMPTS = 3
@@ -25,8 +26,8 @@ def spent_today(conn, settings: Settings) -> float:
 
 def save_message(conn, m: dict) -> bool:
     """R-03: אותה הודעה פעמיים נשמרת פעם אחת."""
-    cur = conn.execute("INSERT OR IGNORE INTO messages(message_id, phone, type, text, sent_at) VALUES(?,?,?,?,?)",
-                       (m["message_id"], m["phone"], m["type"], m["text"], m["sent_at"]))
+    cur = conn.execute("INSERT OR IGNORE INTO messages(message_id, phone, type, text, media, sent_at) VALUES(?,?,?,?,?,?)",
+                       (m["message_id"], m["phone"], m["type"], m["text"], m.get("media"), m["sent_at"]))
     return cur.rowcount == 1
 
 
@@ -56,16 +57,23 @@ class Pipeline:
         if spent_today(self.conn, self.settings) >= float(self.settings.daily_cap_usd):  # R-09
             self._save_draft(message["message_id"], customer_id, "order", [], "", "תקרת ההוצאה היומית מוצתה. להקליד ידנית.")
             return
-        if message["type"] not in ("text", "audio") or not message["text"].strip():
+        voice = message["type"] == "audio" and message["media"]
+        if message["type"] not in ("text", "audio") or not (voice or message["text"].strip()):
             self._save_draft(message["message_id"], customer_id, "other", [], "", "התקבלה הודעה בלי טקסט (תמונה או קובץ). לפתוח ב-WhatsApp ולהקליד ידנית.")
             return
         try:
-            text = self.transcriber.transcribe(message) if message["type"] == "audio" else message["text"]
+            text = self._transcribe(message) if voice else message["text"]
             x = self._extract(message["message_id"], text, history)
         except AdapterError as e:
             self._save_draft(message["message_id"], customer_id, "order", [], "", f"{e}. להקליד ידנית.")
             return
         self._save_draft(message["message_id"], customer_id, x.intent, build_lines(x, self.catalog, history), x.note, None, x)
+
+    def _transcribe(self, message: dict) -> str:
+        """התמלול נשמר לפני הפענוח, כדי שהמוקדנית תראה אותו גם אם המודל נכשל אחריו."""
+        text = self.transcriber.transcribe(media_path(self.settings, message["media"]))[:4000]
+        self.conn.execute("UPDATE messages SET text=? WHERE message_id=?", (text, message["message_id"]))
+        return text
 
     def _extract(self, message_id: str, text: str, history):
         for attempt in range(1, ATTEMPTS + 1):

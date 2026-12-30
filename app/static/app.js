@@ -94,7 +94,7 @@ function renderQueue() {
   const items = state.drafts.filter(inTab).map((d) =>
     el("button", { className: "item", ariaCurrent: d.id === state.id, onclick: () => { state.id = d.id; state.picking = null; render(); } },
       el("span", { className: "top" }, el("strong", {}, d.customer || "מספר לא מוכר"), el("span", { className: "time" }, d.sent_at.slice(11, 16))),
-      el("div", { className: "text", dir: "auto" }, d.text || "הודעה בלי טקסט"),
+      el("div", { className: "text", dir: "auto" }, d.text || (d.media ? "הקלטה" : "הודעה בלי טקסט")),
       tagFor(d)));
   if (state.processing) items.unshift(el("p", { className: "empty" }, `קורא ${state.processing} הודעות חדשות...`));
   if (!items.length) items.push(el("p", { className: "empty" }, state.tab === "open" ? "אין הזמנות שמחכות. הודעה חדשה תופיע כאן לבד." : "עדיין אין כאן הזמנות."));
@@ -161,7 +161,9 @@ function renderDetail() {
   const parts = [
     el("h2", {}, d.customer || "מספר לא מוכר"),
     el("span", { className: "time" }, [d.city, d.phone, d.sent_at.slice(11, 16)].filter(Boolean).join(" · ")),
-    el("div", { className: "bubble", dir: "auto" }, d.type === "audio" ? el("small", {}, "הקלטה, תומללה אוטומטית") : null, d.text || "הודעה בלי טקסט"),
+    el("div", { className: "bubble", dir: "auto" }, d.type === "audio" ? el("small", {}, d.text ? "הקלטה, תומללה אוטומטית" : "הקלטה שלא תומללה") : null,
+      d.text || (d.media ? "להקשיב ולהקליד ידנית" : "הודעה בלי טקסט"),
+      d.media ? el("audio", { controls: true, preload: "none", src: `/api/drafts/${d.id}/audio` }) : null),
   ];
   if (d.status === "approved") parts.push(el("div", { className: "done" }, `נשלחה ל-Priority, מספר ${d.priority_order}. אישור: ${d.approved_by}, ${d.approved_at.slice(11, 16)}.`));
   if (d.error && editable) parts.push(el("div", { className: "notice bad" }, d.error));
@@ -209,7 +211,8 @@ async function load() {
 
 async function poll() {
   const typing = document.activeElement?.matches?.("#content input, #content select");
-  if (!$("app").hidden && !typing && state.picking === null) {
+  const playing = [...document.querySelectorAll("audio")].some((a) => !a.paused);
+  if (!$("app").hidden && !typing && !playing && state.picking === null) {
     await chain;
     try { await load(); render(); } catch { /* הניסיון הבא בעוד רגע */ }
   }
@@ -223,7 +226,12 @@ async function start() {
     const info = await api("GET", "/api/start");
     Object.assign(state, { catalog: info.catalog, customers: info.customers });
     $("who").textContent = info.name;
-    $("demo").hidden = !info.demo;
+    $("demo").hidden = $("voice").hidden = !info.demo;
+    $("voice-note").textContent = info.transcriber === "whisper"
+      ? "ההקלטה מתומללת על המחשב הזה ולא נשלחת לשום ספק."
+      : "במצב ההדגמה מתומללות רק הקלטות הדוגמה. הקלטה חדשה תעבור להקלדה ידנית. לתמלול אמיתי: TRANSCRIBER=whisper, לפי ה-README.";
+    $("voice-customer").replaceChildren(el("option", { value: "" }, "מספר לא מוכר"),
+      ...info.customers.map((c) => el("option", { value: c.customer_id }, `${c.name}, ${c.city}`)));
     const engines = {
       offline: "מצב הדגמה בלי מודל: ההודעות מפוענחות במנוע כללים פשוט, שמזהה פחות מ-Claude.",
       recorded: "מצב הדגמה: תשובות אמיתיות של Claude, שהוקלטו ב-30.12.2026 על הודעות הדוגמה.",
@@ -247,6 +255,23 @@ $("login").onsubmit = async (e) => {
     $("login-password").value = "";
     await start();
   } catch (error) { $("login-error").textContent = error.message; }
+};
+$("voice").onclick = () => { $("voice-error").textContent = ""; $("voice-box").showModal(); };
+$("voice-send").onclick = async () => {
+  const file = $("voice-file").files[0];
+  if (!file) { $("voice-error").textContent = "לבחור קובץ קול."; return; }
+  const byName = { ogg: "audio/ogg", opus: "audio/ogg", m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", aac: "audio/aac" };
+  const type = file.type.startsWith("audio/") ? file.type : byName[file.name.split(".").pop().toLowerCase()] || "application/octet-stream";
+  $("voice-send").disabled = true;
+  try {
+    const response = await fetch(`/api/demo/audio?customer_id=${encodeURIComponent($("voice-customer").value)}`, { method: "POST", headers: { "Content-Type": type }, body: file });
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || "ההעלאה נכשלה, נסו שוב.");
+    $("voice-file").value = "";
+    $("voice-box").close();
+    toast("ההקלטה התקבלה. היא תופיע ברשימה אחרי התמלול.");
+    state.processing = 1;
+  } catch (error) { $("voice-error").textContent = error instanceof TypeError ? "אין חיבור לשרת. הקובץ עדיין נבחר, נסו שוב." : error.message; }
+  $("voice-send").disabled = false;
 };
 $("logout").onclick = async () => { await api("POST", "/api/logout").catch(() => {}); showLogin(); };
 $("demo").onclick = async () => {

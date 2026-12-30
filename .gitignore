@@ -2,6 +2,7 @@
 *.db
 *.db-*
 outbox/
+media/
 __pycache__/
 .venv/
 .pytest_cache/
