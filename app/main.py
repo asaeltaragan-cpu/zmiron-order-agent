@@ -20,7 +20,7 @@ from pydantic import Field
 from . import churn, db, rules
 from .config import ROOT, Settings, load_env_file
 from .extractors import get_extractor
-from .pipeline import Pipeline, now, save_message, spent_today
+from .pipeline import Pipeline, forget_old, now, save_message, spent_today
 from .priority import FakePriority
 from .schema import AdapterError, Extraction, Strict
 from .transcribe import get_transcriber, media_path
@@ -103,10 +103,14 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
     def work() -> None:
         conn = db.connect(settings.db_path)
         pipeline = Pipeline(conn, settings, extractor, transcriber)
+        cleaned = None
         while not stop.is_set():
             beat["at"] = time.monotonic()
             try:
                 pipeline.process_pending()
+                if cleaned != now(settings).date():  # פעם ביום, ובכל הפעלה
+                    log.info("deleted the content of %s old messages", forget_old(conn, settings))
+                    cleaned = now(settings).date()
             except Exception:
                 log.exception("worker loop failed")
             wake.wait(2)
