@@ -32,6 +32,7 @@ MAX_AUDIO = 5 * 1024 * 1024
 AUDIO_TYPES = {"audio/ogg": ".ogg", "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".aac",
                "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/webm": ".webm"}
 LOGIN_TRIES, LOGIN_WINDOW = 8, 300
+DEMO_IDLE = 30 * 60
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
@@ -42,7 +43,7 @@ HEADERS = {
 
 class Login(Strict):
     name: str = Field(min_length=2, max_length=40)
-    password: str = Field(min_length=1, max_length=200)
+    password: str = Field(default="", max_length=200)
 
 
 class LineIn(Strict):
@@ -99,6 +100,8 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
     wake, stop = threading.Event(), threading.Event()
     beat = {"at": time.monotonic()}
     tries: dict[str, list[float]] = {}
+    is_demo = settings.app_env == "demo"
+    demo_seen = {"at": None}
 
     def work() -> None:
         conn = db.connect(settings.db_path)
@@ -154,6 +157,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
         try:
             name_hex, expires, mark = request.cookies.get(COOKIE, "").split(".")
             if hmac.compare_digest(mark, sign(settings.app_secret, f"{name_hex}.{expires}")) and int(expires) > time.time():
+                demo_seen["at"] = time.monotonic()
                 return bytes.fromhex(name_hex).decode()
         except ValueError:
             pass
@@ -218,16 +222,39 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
         wake.set()
         return {"saved": saved}
 
+    def feed(c, count: int) -> int:
+        """מכניס את הודעות הדוגמה הבאות לתור ומחזיר כמה נשארו."""
+        seen = {r[0] for r in c.execute("SELECT message_id FROM messages")}
+        fresh = [m for m in json.loads((ROOT / "data/messages.json").read_text(encoding="utf-8")) if m["message_id"] not in seen]
+        for m in fresh[:count]:
+            save_message(c, m)
+        wake.set()
+        return max(0, len(fresh) - count)
+
+    def reset_demo(c) -> None:
+        for table in ("drafts", "messages", "audit", "runs"):
+            c.execute(f"DELETE FROM {table}")
+        for path in Path(settings.outbox).glob("SO-DEMO-*.json"):
+            path.unlink()
+        feed(c, 10)
+
+    @app.get("/mode")
+    def mode():
+        return {"demo": is_demo}
+
     @app.post("/api/login")
     def login(body: Login, request: Request, response: Response, c=Depends(conn)):
         who, t = request.client.host if request.client else "?", time.time()
         recent = [x for x in tries.get(who, []) if t - x < LOGIN_WINDOW]
         if len(recent) >= LOGIN_TRIES:
             raise HTTPException(429, "יותר מדי ניסיונות. נסו שוב בעוד חמש דקות.")
-        if not hmac.compare_digest(body.password.encode(), settings.app_password.encode()):
+        if not is_demo and not hmac.compare_digest(body.password.encode(), settings.app_password.encode()):
             tries[who] = [*recent, t]
             raise HTTPException(401, "הסיסמה לא נכונה")
         tries.pop(who, None)
+        if is_demo and (demo_seen["at"] is None or time.monotonic() - demo_seen["at"] > DEMO_IDLE):
+            reset_demo(c)
+        demo_seen["at"] = time.monotonic()
         value = f"{body.name.strip().encode().hex()}.{int(t) + SESSION_HOURS * 3600}"
         response.set_cookie(COOKIE, f"{value}.{sign(settings.app_secret, value)}", max_age=SESSION_HOURS * 3600,
                             httponly=True, samesite="strict", secure=settings.app_env != "local")
@@ -241,7 +268,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
 
     @app.get("/api/start")
     def start(name: str = Depends(user), c=Depends(conn)):
-        return {"name": name, "demo": settings.app_env == "local", "extractor": extractor.name,
+        return {"name": name, "demo": settings.sample_data, "upload": settings.app_env == "local", "reset": is_demo, "extractor": extractor.name,
                 "transcriber": transcriber.name,
                 "catalog": [{k: p[k] for k in ("sku", "name", "unit", "price", "aliases")} for p in catalog.values()],
                 "customers": [dict(r) for r in c.execute("SELECT customer_id, name, city FROM customers ORDER BY name")]}
@@ -263,7 +290,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
     @app.get("/api/churn")
     def churn_report(_: str = Depends(user), c=Depends(conn)):
         """המסך של סמנכ"לית התפעול. סוכן מקבל רק את הדוח שלו, כהודעה (python -m app.churn)."""
-        today = churn.report_day(c, now(settings).date(), settings.app_env == "local")
+        today = churn.report_day(c, now(settings).date(), settings.sample_data)
         return {"today": today.isoformat(), "agents": churn.report(c, today)}
 
     @app.get("/api/stats")
@@ -328,15 +355,18 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
 
     @app.post("/api/demo/messages")
     def demo(count: int = 1, _: str = Depends(user), c=Depends(conn)):
-        """רק בסביבה מקומית: מכניס את הודעות הדוגמה הבאות לתור."""
-        if settings.app_env != "local":
+        """רק עם נתוני דוגמה: מכניס את ההודעות הבאות לתור."""
+        if not settings.sample_data:
             raise HTTPException(404)
-        seen = {r[0] for r in c.execute("SELECT message_id FROM messages")}
-        fresh = [m for m in json.loads((ROOT / "data/messages.json").read_text(encoding="utf-8")) if m["message_id"] not in seen]
-        for m in fresh[:max(1, min(count, 40))]:
-            save_message(c, m)
-        wake.set()
-        return {"left": max(0, len(fresh) - count)}
+        return {"left": feed(c, max(1, min(count, 40)))}
+
+    @app.post("/api/demo/reset")
+    def demo_reset(_: str = Depends(user), c=Depends(conn)):
+        """רק בהדגמה הציבורית: מתחילים מחדש עם 10 הודעות."""
+        if not is_demo:
+            raise HTTPException(404)
+        reset_demo(c)
+        return {}
 
     @app.post("/api/demo/audio")
     async def demo_audio(request: Request, customer_id: str = "", _: str = Depends(user)):

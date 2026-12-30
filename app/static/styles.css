@@ -19,6 +19,8 @@ input, select { border: 1px solid #aebbb5; border-radius: 8px; padding: 8px 10px
 
 .login { max-width: 340px; margin: 12vh auto; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 28px; display: grid; gap: 8px; }
 .login h1 { font-size: 22px; margin: 0 0 8px; }
+.login #login-secret { display: grid; gap: 8px; }
+.login #login-demo { color: var(--soft); font-size: 14px; margin: 4px 0 0; }
 .login .primary { margin-top: 10px; }
 
 #app { height: 100vh; display: flex; flex-direction: column; }
