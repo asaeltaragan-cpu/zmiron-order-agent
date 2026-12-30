@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 
-from . import db, rules
+from . import churn, db, rules
 from .config import ROOT, Settings, load_env_file
 from .extractors import get_extractor
 from .pipeline import Pipeline, now, save_message, spent_today
@@ -256,6 +256,12 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
             raise HTTPException(404, "ההקלטה לא נמצאה")
         return FileResponse(media_path(settings, name))
 
+    @app.get("/api/churn")
+    def churn_report(_: str = Depends(user), c=Depends(conn)):
+        """המסך של סמנכ"לית התפעול. סוכן מקבל רק את הדוח שלו, כהודעה (python -m app.churn)."""
+        today = churn.report_day(c, now(settings).date(), settings.app_env == "local")
+        return {"today": today.isoformat(), "agents": churn.report(c, today)}
+
     @app.get("/api/stats")
     def stats(_: str = Depends(user), c=Depends(conn)):
         by = dict(c.execute("SELECT status, COUNT(*) FROM drafts GROUP BY status").fetchall())
@@ -359,6 +365,10 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
     @app.get("/")
     def home():
         return FileResponse(ROOT / "app/static/index.html")
+
+    @app.get("/churn")
+    def churn_page():
+        return FileResponse(ROOT / "app/static/churn.html")
 
     app.mount("/static", StaticFiles(directory=ROOT / "app/static"), name="static")
     return app

@@ -159,7 +159,7 @@ def test_every_api_route_needs_login(world):
                 r = world.client.request(method, path.replace("{draft_id}", "1"), json={})
                 assert r.status_code == 401, (method, path)
                 checked += 1
-    assert checked >= 9
+    assert checked >= 12
 
 
 def test_forged_and_expired_cookie(world):
