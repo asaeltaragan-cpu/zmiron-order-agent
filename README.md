@@ -5,7 +5,7 @@
 זמירון היא חברה בדיונית. כל השמות, הטלפונים, המחירים וההודעות הומצאו.
 
 ## הרצה
-צריך Python 3.13.
+צריך Python 3.12 ומעלה.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
