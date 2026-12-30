@@ -224,8 +224,12 @@ async function start() {
     Object.assign(state, { catalog: info.catalog, customers: info.customers });
     $("who").textContent = info.name;
     $("demo").hidden = !info.demo;
-    $("engine").hidden = info.extractor !== "offline";
-    $("engine").textContent = "מצב הדגמה בלי מודל: ההודעות מפוענחות במנוע כללים פשוט, שמזהה פחות מ-Claude.";
+    const engines = {
+      offline: "מצב הדגמה בלי מודל: ההודעות מפוענחות במנוע כללים פשוט, שמזהה פחות מ-Claude.",
+      recorded: "מצב הדגמה: תשובות אמיתיות של Claude, שהוקלטו ב-30.12.2026 על הודעות הדוגמה.",
+    };
+    $("engine").hidden = !engines[info.extractor];
+    $("engine").textContent = engines[info.extractor] || "";
     $("login").hidden = true;
     $("app").hidden = false;
     await load();

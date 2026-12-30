@@ -10,4 +10,8 @@ def get_extractor(settings: Settings):
         from .offline import OfflineExtractor
 
         return OfflineExtractor()
+    if settings.extractor == "recorded":
+        from .recorded import RecordedExtractor
+
+        return RecordedExtractor()
     raise ValueError(f"EXTRACTOR לא מוכר: {settings.extractor}")

@@ -26,7 +26,7 @@ class Settings:
     app_password: str = _env("APP_PASSWORD")
     app_secret: str = _env("APP_SECRET")
     whatsapp_app_secret: str = _env("WHATSAPP_APP_SECRET")
-    extractor: str = _env("EXTRACTOR", "offline")  # offline | claude
+    extractor: str = _env("EXTRACTOR", "recorded")  # recorded | offline | claude
     model: str = _env("MODEL", "claude-opus-5-6")
     effort: str = _env("MODEL_EFFORT", "low")
     daily_cap_usd: str = _env("DAILY_CAP_USD", "60")

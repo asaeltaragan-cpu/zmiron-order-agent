@@ -1,6 +1,7 @@
 """מריץ את 40 המקרים מול המנוע שנבחר, ומדפיס את מספרי ה-gate.
 
 python -m evals.run --extractor offline
+python -m evals.run --extractor recorded      (התשובות של Claude מההרצה האחרונה, בלי עלות)
 python -m evals.run --extractor claude        (צריך ANTHROPIC_API_KEY, עולה כסף)
 """
 import argparse
@@ -64,7 +65,7 @@ def grade(e: dict, intent: str, note: str, lines: list[dict], want: dict[str, in
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--extractor", choices=["offline", "claude"], default="offline")
+    ap.add_argument("--extractor", choices=["offline", "recorded", "claude"], default="offline")
     ap.add_argument("--min-pass", type=float, default=0.0, help="אחוז מינימום, מתחתיו היציאה היא 1")
     ap.add_argument("--save", action="store_true", help="להוסיף שורה ל-evals/history.csv")
     args = ap.parse_args()

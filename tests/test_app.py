@@ -223,3 +223,13 @@ def test_claude_refusal_and_bad_output():
 
 def test_redact_keeps_quantities():
     assert redact("0501234567 וגם +972-50-1234567, 60 קילו, 12 שקים") == "[טלפון] וגם [טלפון], 60 קילו, 12 שקים"
+
+
+def test_recorded_answers_cover_every_sample_and_never_guess():
+    from app.config import ROOT
+    from app.extractors.recorded import RecordedExtractor
+    recorded = RecordedExtractor()
+    for m in json.loads((ROOT / "data/messages.json").read_text(encoding="utf-8")):
+        recorded.extract(m["text"], CATALOG, [])
+    with pytest.raises(Rejected):
+        recorded.extract("הודעה שלא הוקלטה", CATALOG, [])

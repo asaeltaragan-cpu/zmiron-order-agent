@@ -17,3 +17,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - run: python -m evals.run --extractor offline --min-pass 70
+      - run: python -m evals.run --extractor recorded --min-pass 95
