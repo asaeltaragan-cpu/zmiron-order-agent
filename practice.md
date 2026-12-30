@@ -4,7 +4,7 @@
 2. כתוב תוכנית של 3-5 שורות וחכה לאישור.
 3. פתח branch.
 4. עשה את השינוי הקטן ביותר שעונה על ה-ticket.
-5. הרץ `python -m pytest -q`. אם השתנו פרומפט, schema או מודל: גם `python -m evals.run --extractor claude --save`.
+5. הרץ `python -m pytest -q`. אם השתנו פרומפט, schema או מודל: גם Claude, 3 הרצות: התווית `evals` על ה-PR, או `python -m evals.run --extractor claude --runs 3 --save` מקומית.
 6. עדכן את spec.md, architecture.md או runbook.md אם ההתנהגות השתנתה.
 7. commit עם מספר ה-ticket.
 8. PR עם שלושת מספרי ה-gate.
@@ -17,6 +17,11 @@
 | tests | 100% |
 | eval pass rate | לא יורד מהשורה האחרונה ב-`evals/history.csv` של אותו מנוע, ו-0 טעויות שקטות ב-Claude |
 | tokens per run | לא עולה ביותר מ-20% בלי סיבה כתובה |
+
+## שני סטים של בדיקות
+- `evals/cases.yaml`: 40 הודעות שנכתבו יחד עם המערכת. מולן משפרים.
+- `evals/holdout.yaml`: הודעות שאדם כתב, עם תשובות שהוא קבע. לא משפרים לפיהן כלום, ומדווחים את הציון בנפרד.
+- הציון המדווח הוא של ההרצה הנמוכה מבין שלוש.
 
 ## Definition of Done
 - כלל חדש קיבל מספר R-xx ובדיקה משני צדי הגבול.
