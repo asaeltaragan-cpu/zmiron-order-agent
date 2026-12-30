@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import logging
 import time
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import db
@@ -13,6 +14,8 @@ from .transcribe import media_path
 
 log = logging.getLogger("zmiron")
 ATTEMPTS = 3
+KEEP_DAYS = 90  # R-13
+DELETED = "נמחק אחרי 90 יום"
 
 
 def now(settings: Settings) -> dt.datetime:
@@ -29,6 +32,22 @@ def save_message(conn, m: dict) -> bool:
     cur = conn.execute("INSERT OR IGNORE INTO messages(message_id, phone, type, text, media, sent_at) VALUES(?,?,?,?,?,?)",
                        (m["message_id"], m["phone"], m["type"], m["text"], m.get("media"), m["sent_at"]))
     return cur.rowcount == 1
+
+
+def forget_old(conn, settings: Settings) -> int:
+    """R-13: אחרי 90 יום נמחק מה שהלקוח כתב או אמר. ההזמנה שאושרה והיומן נשארים, וכך גם הודעה שעוד מחכה לטיפול."""
+    oldest = (now(settings).date() - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    rows = conn.execute("SELECT m.message_id, m.media, d.id, d.lines FROM messages m JOIN drafts d USING(message_id)"
+                        " WHERE m.sent_at < ? AND m.text <> ? AND d.status IN ('approved', 'closed')", (oldest, DELETED)).fetchall()
+    for r in rows:
+        if r["media"]:
+            (Path(settings.media) / Path(r["media"]).name).unlink(missing_ok=True)
+        lines = [{**line, "raw": "", "why": ""} for line in json.loads(r["lines"])]  # גם הציטוטים מתוך ההודעה
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("UPDATE messages SET text=?, media=NULL WHERE message_id=?", (DELETED, r["message_id"]))
+        conn.execute("UPDATE drafts SET extraction=NULL, note='', lines=? WHERE id=?", (json.dumps(lines, ensure_ascii=False), r["id"]))
+        conn.execute("COMMIT")
+    return len(rows)
 
 
 class Pipeline:

@@ -1,6 +1,8 @@
+import datetime as dt
 import hashlib
 import hmac
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -296,3 +298,27 @@ def test_recorded_transcriber_never_guesses(tmp_path):
     for path, error in ((tmp_path / "a.ogg", Rejected), (tmp_path / "missing.ogg", Failed)):
         with pytest.raises(error):
             RecordedTranscriber(tmp_path / "none.json").transcribe(path)
+
+
+# --- מחיקה אחרי 90 יום ---
+@pytest.mark.parametrize("days,gone", [(90, False), (91, True)])
+def test_content_is_deleted_after_ninety_days(world, days, gone):
+    from app.pipeline import DELETED, forget_old, now
+    upload(world, Voice("ארבע חלב"))
+    d = world.client.get("/api/drafts").json()["drafts"][0]
+    order = world.client.post(f"/api/drafts/{d['id']}/approve", json={"version": d["version"]}).json()["priority_order"]
+    sent = (now(world.settings) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M")
+    world.conn.execute("UPDATE messages SET sent_at=?", (sent,))
+    assert forget_old(world.conn, world.settings) == int(gone)
+    after = world.client.get("/api/drafts").json()["drafts"][0]
+    assert (after["text"] == DELETED) is gone and (after["lines"][0]["raw"] == "") is gone
+    assert (not list(Path(world.settings.media).iterdir())) is gone
+    assert after["priority_order"] == order and after["lines"][0]["qty"] == 4  # ההזמנה עצמה נשארת
+    assert forget_old(world.conn, world.settings) == 0
+
+
+def test_waiting_message_is_never_deleted(world):
+    from app.pipeline import forget_old
+    draft(world)
+    world.conn.execute("UPDATE messages SET sent_at='2020-01-01T10:00'")
+    assert forget_old(world.conn, world.settings) == 0
