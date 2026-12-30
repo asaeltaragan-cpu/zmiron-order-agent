@@ -1,0 +1,25 @@
+# בודק שהכתובת הציבורית נפתחת מבחוץ ועובדת. רץ כשהבדיקה משתנה, ידנית, ופעם ביום.
+name: demo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * *"
+  push:
+    branches: [main, "claude/**"]
+    paths: [tests/demo.js, .github/workflows/demo.yml]
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/demo.js https://zmiron-demo-production.up.railway.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo
+          path: demo.png
+          if-no-files-found: ignore
