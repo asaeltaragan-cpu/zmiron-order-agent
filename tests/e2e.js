@@ -4,6 +4,7 @@ const assert = require("assert");
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 800 } });
+  page.setDefaultTimeout(10000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(process.env.URL || "http://localhost:8000");
@@ -35,6 +36,8 @@ const assert = require("assert");
   // כמות חריגה דורשת אישור מפורש
   await page.locator(".item", { hasText: "עוד 50 סלמון" }).click();
   assert(await approve.isDisabled());
+  await page.fill(".line input", "50");  // Claude השאיר את הכמות ריקה. 50 הוא מעל פי 3 מהשיא של הלקוח
+  await page.press(".line input", "Tab");
   await page.click(".reason .yes");
   await page.waitForFunction(() => !document.getElementById("approve").disabled);
   // לקוח לא מוכר
