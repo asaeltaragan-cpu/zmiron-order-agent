@@ -14,7 +14,7 @@ from app.main import create_app
 from app.pipeline import Pipeline
 from app.priority import FakePriority
 from app.schema import ExtractedLine, Extraction, Failed, RateLimited, Rejected, Usage
-from app.transcribe import FakeTranscriber
+from app.transcribe import RecordedTranscriber, WhisperTranscriber
 
 SECRET = "wa-secret"
 
@@ -22,13 +22,14 @@ SECRET = "wa-secret"
 @pytest.fixture
 def world(tmp_path):
     settings = Settings(app_password="pw", app_secret="s", whatsapp_app_secret=SECRET, extractor="offline",
-                        db_path=str(tmp_path / "t.db"), outbox=str(tmp_path / "outbox"), daily_cap_usd="60", app_env="local")
+                        db_path=str(tmp_path / "t.db"), outbox=str(tmp_path / "outbox"), daily_cap_usd="60", app_env="local",
+                        media=str(tmp_path / "media"))
     extractor = OfflineExtractor()
     priority = FakePriority(settings.outbox)
     client = TestClient(create_app(settings, extractor, priority, start_worker=False))
     conn = db.connect(settings.db_path)
     waits = []
-    pipeline = Pipeline(conn, settings, extractor, FakeTranscriber(), sleep=waits.append)
+    pipeline = Pipeline(conn, settings, extractor, RecordedTranscriber(), sleep=waits.append)
     w = SimpleNamespace(client=client, conn=conn, pipeline=pipeline, settings=settings, outbox=tmp_path / "outbox",
                         priority=priority, waits=waits)
     yield w
@@ -233,3 +234,65 @@ def test_recorded_answers_cover_every_sample_and_never_guess():
         recorded.extract(m["text"], CATALOG, [])
     with pytest.raises(Rejected):
         recorded.extract("הודעה שלא הוקלטה", CATALOG, [])
+
+
+# --- תמלול ---
+class Voice:
+    """מחליף את Whisper: מחזיר את מה שהבדיקה קבעה, או נופל."""
+
+    def __init__(self, *texts, error=None):
+        self.texts, self.error = texts, error
+
+    def transcribe(self, path, **kw):
+        if self.error:
+            raise self.error
+        return iter([SimpleNamespace(text=t) for t in self.texts]), None
+
+
+def upload(w, voice, content=b"sound", kind="audio/ogg", customer="C008"):
+    w.pipeline.transcriber = WhisperTranscriber("m", loader=lambda _: voice)
+    w.client.post("/api/login", json={"name": "דנה", "password": "pw"})
+    r = w.client.post(f"/api/demo/audio?customer_id={customer}", content=content, headers={"Content-Type": kind})
+    w.pipeline.process_pending()
+    return r
+
+
+def test_recording_becomes_a_draft_and_can_be_played(world):
+    assert upload(world, Voice(" ארבע חלב ")).status_code == 200
+    d = world.client.get("/api/drafts").json()["drafts"][0]
+    assert d["text"] == "ארבע חלב" and d["customer_id"] == "C008" and d["lines"][0]["qty"] == 4
+    assert world.client.get(f"/api/drafts/{d['id']}/audio").content == b"sound"
+
+
+@pytest.mark.parametrize("voice", [Voice(), Voice(error=RuntimeError("bad file"))])
+def test_failed_transcription_goes_to_manual(world, voice):
+    upload(world, voice)
+    d = world.client.get("/api/drafts").json()["drafts"][0]
+    assert d["status"] == "manual" and "להקליד ידנית" in d["error"]
+
+
+def test_transcript_survives_a_model_failure(world):
+    class Down:
+        name = "down"
+
+        def extract(self, *_):
+            raise Failed("אין חיבור למודל")
+
+    world.pipeline.extractor = Down()
+    upload(world, Voice("ארבע חלב"))
+    d = world.client.get("/api/drafts").json()["drafts"][0]
+    assert d["status"] == "manual" and d["text"] == "ארבע חלב"
+
+
+def test_upload_limits(world):
+    assert upload(world, Voice("x"), kind="text/html").status_code == 415
+    assert upload(world, Voice("x"), content=b"").status_code == 422
+    assert upload(world, Voice("x"), content=b"x" * (5 * 1024 * 1024 + 1)).status_code == 413
+    assert upload(world, Voice("x"), content=b"x" * (5 * 1024 * 1024)).status_code == 200
+
+
+def test_recorded_transcriber_never_guesses(tmp_path):
+    (tmp_path / "a.ogg").write_bytes(b"unknown")
+    for path, error in ((tmp_path / "a.ogg", Rejected), (tmp_path / "missing.ogg", Failed)):
+        with pytest.raises(error):
+            RecordedTranscriber(tmp_path / "none.json").transcribe(path)

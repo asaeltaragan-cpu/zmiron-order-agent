@@ -6,7 +6,9 @@ import json
 import logging
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -21,11 +23,14 @@ from .extractors import get_extractor
 from .pipeline import Pipeline, now, save_message, spent_today
 from .priority import FakePriority
 from .schema import AdapterError, Extraction, Strict
-from .transcribe import FakeTranscriber
+from .transcribe import get_transcriber, media_path
 
 log = logging.getLogger("zmiron")
 COOKIE, SESSION_HOURS = "session", 12
 MAX_BODY = 256 * 1024
+MAX_AUDIO = 5 * 1024 * 1024
+AUDIO_TYPES = {"audio/ogg": ".ogg", "audio/mpeg": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".aac",
+               "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/webm": ".webm"}
 LOGIN_TRIES, LOGIN_WINDOW = 8, 300
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -85,6 +90,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
         raise RuntimeError("הגדרות חסרות ב-.env: " + ", ".join(settings.problems()))
     extractor = extractor or get_extractor(settings)
     priority = priority or FakePriority(settings.outbox)
+    transcriber = get_transcriber(settings)
     boot = db.connect(settings.db_path)
     db.init(boot)
     boot.execute("UPDATE drafts SET status='waiting' WHERE status='sending'")  # נפילה באמצע שליחה: בטוח לנסות שוב
@@ -96,7 +102,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
 
     def work() -> None:
         conn = db.connect(settings.db_path)
-        pipeline = Pipeline(conn, settings, extractor, FakeTranscriber())
+        pipeline = Pipeline(conn, settings, extractor, transcriber)
         while not stop.is_set():
             beat["at"] = time.monotonic()
             try:
@@ -121,7 +127,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        if int(request.headers.get("content-length") or 0) > MAX_BODY:
+        if int(request.headers.get("content-length") or 0) > (MAX_AUDIO if request.url.path == "/api/demo/audio" else MAX_BODY):
             return JSONResponse({"detail": "הבקשה גדולה מדי"}, 413)
         response = await call_next(request)
         response.headers.update(HEADERS)
@@ -165,7 +171,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
         d["total"] = round(sum(l["price"] * l["qty"] for l in d["lines"] if l["sku"] and l["qty"]), 2)
         return d
 
-    SELECT = ("SELECT d.*, m.text, m.type, m.phone, m.sent_at, c.name AS customer, c.city FROM drafts d"
+    SELECT = ("SELECT d.*, m.text, m.type, m.media, m.phone, m.sent_at, c.name AS customer, c.city FROM drafts d"
               " JOIN messages m USING(message_id) LEFT JOIN customers c ON c.customer_id=d.customer_id")
 
     def get_draft(c, draft_id: int):
@@ -232,6 +238,7 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
     @app.get("/api/start")
     def start(name: str = Depends(user), c=Depends(conn)):
         return {"name": name, "demo": settings.app_env == "local", "extractor": extractor.name,
+                "transcriber": transcriber.name,
                 "catalog": [{k: p[k] for k in ("sku", "name", "unit", "price", "aliases")} for p in catalog.values()],
                 "customers": [dict(r) for r in c.execute("SELECT customer_id, name, city FROM customers ORDER BY name")]}
 
@@ -240,6 +247,14 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
         rows = c.execute(f"{SELECT} ORDER BY d.status IN ('waiting','manual') DESC, m.sent_at, d.id LIMIT 300")
         pending = c.execute("SELECT COUNT(*) FROM messages WHERE state='received'").fetchone()[0]
         return {"drafts": [view(c, r) for r in rows], "processing": pending}
+
+    @app.get("/api/drafts/{draft_id}/audio")
+    def audio(draft_id: int, _: str = Depends(user), c=Depends(conn)):
+        """ההקלטה המקורית. המוקדנית משווה אותה לתמלול לפני שהיא מאשרת."""
+        name = get_draft(c, draft_id)["media"]
+        if not name or not media_path(settings, name).exists():
+            raise HTTPException(404, "ההקלטה לא נמצאה")
+        return FileResponse(media_path(settings, name))
 
     @app.get("/api/stats")
     def stats(_: str = Depends(user), c=Depends(conn)):
@@ -312,6 +327,34 @@ def create_app(settings: Settings | None = None, extractor=None, priority=None, 
             save_message(c, m)
         wake.set()
         return {"left": max(0, len(fresh) - count)}
+
+    @app.post("/api/demo/audio")
+    async def demo_audio(request: Request, customer_id: str = "", _: str = Depends(user)):
+        """רק בסביבה מקומית: הקלטה מהמחשב נכנסת לתור כאילו לקוח שלח אותה ב-WhatsApp."""
+        if settings.app_env != "local":
+            raise HTTPException(404)
+        suffix = AUDIO_TYPES.get(request.headers.get("content-type", "").split(";")[0].strip())
+        if not suffix:
+            raise HTTPException(415, "אפשר להעלות רק קובץ קול.")
+        raw = bytearray()
+        async for chunk in request.stream():
+            raw += chunk
+            if len(raw) > MAX_AUDIO:
+                raise HTTPException(413, "ההקלטה גדולה מדי. עד 5MB.")
+        if not raw:
+            raise HTTPException(422, "הקובץ ריק.")
+        c = db.connect(settings.db_path)
+        try:
+            row = c.execute("SELECT phone FROM customers WHERE customer_id=?", (customer_id,)).fetchone()
+            name = uuid.uuid4().hex + suffix
+            Path(settings.media).mkdir(parents=True, exist_ok=True)
+            (Path(settings.media) / name).write_bytes(raw)
+            save_message(c, dict(message_id=f"upload.{name}", phone=row["phone"] if row else "972550000999", type="audio", text="",
+                                 media=name, sent_at=now(settings).strftime("%Y-%m-%dT%H:%M")))
+        finally:
+            c.close()
+        wake.set()
+        return {"saved": 1}
 
     @app.get("/")
     def home():

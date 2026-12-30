@@ -27,6 +27,7 @@
     </nav>
     <span class="spacer"></span>
     <button id="demo" class="quiet" hidden>להזרים הודעות דוגמה</button>
+    <button id="voice" class="quiet" hidden>להעלות הקלטה</button>
     <span id="who"></span>
     <button id="logout" class="quiet">יציאה</button>
   </header>
@@ -45,6 +46,18 @@
     </article>
   </main>
 </div>
+<dialog id="voice-box">
+  <form method="dialog">
+    <h2>הקלטה כמו מ-WhatsApp</h2>
+    <p id="voice-note"></p>
+    <label for="voice-customer">מי הלקוח</label>
+    <select id="voice-customer"></select>
+    <label for="voice-file">קובץ קול, עד 5MB</label>
+    <input id="voice-file" type="file" accept="audio/*,.ogg,.opus,.m4a,.mp3,.wav">
+    <p id="voice-error" class="error" role="alert"></p>
+    <div><button id="voice-send" class="primary" type="button">להעלות</button> <button class="quiet">ביטול</button></div>
+  </form>
+</dialog>
 <div id="toast" role="alert" hidden></div>
 <script src="/static/app.js"></script>
 </body>

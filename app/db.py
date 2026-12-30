@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS orders(order_id TEXT NOT NULL, customer_id TEXT NOT N
   date TEXT NOT NULL, sku TEXT NOT NULL REFERENCES products, qty INTEGER NOT NULL, PRIMARY KEY(order_id, sku));
 CREATE INDEX IF NOT EXISTS orders_by_customer ON orders(customer_id, date);
 CREATE TABLE IF NOT EXISTS messages(message_id TEXT PRIMARY KEY, phone TEXT NOT NULL, type TEXT NOT NULL,
-  text TEXT NOT NULL, sent_at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'received');
+  text TEXT NOT NULL, media TEXT, sent_at TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'received');
 CREATE TABLE IF NOT EXISTS drafts(id INTEGER PRIMARY KEY, message_id TEXT NOT NULL UNIQUE REFERENCES messages,
   customer_id TEXT REFERENCES customers, intent TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
   lines TEXT NOT NULL, extraction TEXT, created_at TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, approved_by TEXT, approved_at TEXT,
@@ -38,6 +38,8 @@ def connect(path: str) -> sqlite3.Connection:
 
 def init(conn: sqlite3.Connection, data: Path = ROOT / "data") -> None:
     conn.executescript(SCHEMA)
+    if "media" not in {r["name"] for r in conn.execute("PRAGMA table_info(messages)")}:  # DB מגרסה קודמת
+        conn.execute("ALTER TABLE messages ADD COLUMN media TEXT")
     if conn.execute("SELECT 1 FROM products LIMIT 1").fetchone():
         return
     conn.execute("BEGIN")

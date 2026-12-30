@@ -32,6 +32,9 @@ class Settings:
     daily_cap_usd: str = _env("DAILY_CAP_USD", "60")
     timezone: str = _env("TIMEZONE", "Asia/Jerusalem")
     db_path: str = _env("DB_PATH", str(ROOT / "local.db"))
+    transcriber: str = _env("TRANSCRIBER", "recorded")  # recorded | whisper
+    whisper_model: str = _env("WHISPER_MODEL", "ivrit-ai/whisper-large-v3-turbo-ct2")
+    media: str = _env("MEDIA_DIR", str(ROOT / "media"))
     outbox: str = _env("PRIORITY_OUTBOX", str(ROOT / "outbox"))
 
     def problems(self) -> list[str]:

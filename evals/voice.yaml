@@ -1,0 +1,7 @@
+# הקלטות אמיתיות של הודעות מומצאות. הקבצים ב-data/audio.
+#
+# - file: voice-01.ogg
+#   customer: C001
+#   said: מה נאמר בהקלטה, מילה במילה
+#   expect: {intent: order, uses_usual: false, exclude: [], lines: [{sku: '70001', qty: 2}]}
+[]
