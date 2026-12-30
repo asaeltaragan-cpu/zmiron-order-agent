@@ -1,0 +1,44 @@
+# מריץ את Claude על מקרי הבדיקה. עולה כסף, ולכן רץ רק ידנית או כשמוסיפים ל-PR את התווית evals.
+name: claude-evals
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        type: choice
+        options: [cases, holdout]
+        default: holdout
+      runs:
+        type: string
+        default: "3"
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  claude:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.set) || '["cases","holdout"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - shell: bash  # עם pipefail, כדי ש-tee לא יסתיר כישלון
+        run: python -m evals.run --extractor claude --set "$SET" --runs "$RUNS" --out "outputs-$SET.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SET: ${{ matrix.set }}
+          RUNS: ${{ inputs.runs || '3' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: outputs-${{ matrix.set }}
+          path: outputs-*.jsonl
+          if-no-files-found: ignore
