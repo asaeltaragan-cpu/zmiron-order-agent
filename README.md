@@ -15,6 +15,8 @@
 
 כל מי שנמצא בהדגמה באותו זמן רואה את אותן הזמנות. "להתחיל מחדש" מאפס אותה. התשובות של Claude מוקלטות, ולכן אי אפשר לכתוב שם הודעה חדשה.
 
+**סרטון של 2:49 דקות:** [demo/zmiron-demo.mp4](demo/zmiron-demo.mp4), בכתוביות. צילום מחדש: `node demo/film.js http://localhost:8000 out`, מול שרת שרץ עם `APP_ENV=demo`.
+
 ## להריץ אצלך
 צריך Python 3.12 ומעלה.
 
@@ -60,7 +62,7 @@ python -m app.churn --out reports                     # דוח נטישה לכל
 - סימון שורות: כמות חסרה או חריגה, מוצר עמום או לא מוכר, לקוח לא מוכר.
 - מסך מוקדנית: תיקון, חיפוש לפי כינוי, אישור בלחיצה, חסימה כשמשהו פתוח.
 - קובץ הזמנה בשמות השדות של Priority REST API, פעם אחת לכל הזמנה.
-- דוח נטישה, כולל לקוח שהסכום שלו יציב אבל הפסיק מוצר קבוע.
+- דוח נטישה, כולל לקוח שהסכום שלו לא ירד אבל הפסיק מוצר קבוע.
 - תמלול על השרת שלנו, במודל Whisper שאומן לעברית.
 - תקרת הוצאה יומית, יומן פעולות, מחיקת תוכן אחרי 90 יום, ומעבר להקלדה ידנית בכל תקלה.
 
@@ -105,4 +107,4 @@ Claude נכשל בהודעה אחת, "עוד 50 סלמון": הוא השאיר �
 - ספריות: FastAPI, Uvicorn, Pydantic, Anthropic SDK, faster-whisper, PyYAML, pytest, Playwright. אירוח: Railway.
 
 ## מסמכים
-[מסמך האפיון](https://claude.ai/artifact/PMrSAKSM2oZRsjHYGQ7MrF) · [תוכנית ל-90 יום](https://claude.ai/artifact/8hUnsvNWQPav8kT7wMArme) · [spec.md](spec.md) · [architecture.md](architecture.md) · [practice.md](practice.md) · [runbook.md](runbook.md)
+[מסמך האפיון](docs/zmiron-spec.pdf) · [תוכנית ל-90 יום](docs/zmiron-90-days.pdf) · [spec.md](spec.md) · [architecture.md](architecture.md) · [practice.md](practice.md) · [runbook.md](runbook.md)
