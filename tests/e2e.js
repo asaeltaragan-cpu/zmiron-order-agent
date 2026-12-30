@@ -52,6 +52,9 @@ const assert = require("assert");
   assert(await approve.isHidden());
   await page.click("#close");
   await page.locator("nav button", { hasText: "ידנית (1)" }).waitFor();
+  // דוח לקוחות בסיכון: שלושה לקוחות, אחד לכל סוכן
+  await page.click("text=לקוחות בסיכון");
+  await page.waitForFunction(() => document.querySelectorAll(".risk").length === 3);
   assert.deepStrictEqual(errors, []);
   await browser.close();
   console.log("E2E OK");

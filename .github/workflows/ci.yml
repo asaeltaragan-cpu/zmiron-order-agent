@@ -18,3 +18,33 @@ jobs:
       - run: python -m pytest -q
       - run: python -m evals.run --extractor offline --min-pass 70
       - run: python -m evals.run --extractor recorded --min-pass 95
+
+  screen:
+    runs-on: ubuntu-latest
+    env:
+      APP_PASSWORD: ci-only
+      APP_SECRET: ci-only
+      WHATSAPP_APP_SECRET: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          uvicorn app.main:create_app --factory &
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 localhost:8000/health
+          node tests/e2e.js "$APP_PASSWORD"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t zmiron .
+      - run: |
+          docker run -d --name app -p 8000:8000 -e APP_PASSWORD=ci-only -e APP_SECRET=ci-only -e WHATSAPP_APP_SECRET=ci-only zmiron
+          curl -sf --retry 20 --retry-all-errors --retry-delay 1 localhost:8000/health || { docker logs app; exit 1; }
+      - name: without secrets it must not start
+        run: "! docker run --rm zmiron"
